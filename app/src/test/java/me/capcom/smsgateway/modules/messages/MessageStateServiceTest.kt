@@ -214,7 +214,7 @@ internal class FakeMessagesDao : MessagesDao {
     override fun selectLast(limit: Int): androidx.lifecycle.LiveData<List<Message>> =
         throw UnsupportedOperationException("not used")
 
-    override fun selectLastFiltered(limit: Int, state: String?): androidx.lifecycle.LiveData<List<Message>> =
+    override fun selectLastFiltered(limit: Int, state: String?): androidx.lifecycle.LiveData<List<MessageWithRecipients>> =
         throw UnsupportedOperationException("not used")
 
     override fun getPendingFifo(now: Date): MessageWithRecipients? =

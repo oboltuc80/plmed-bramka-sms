@@ -10,7 +10,7 @@ import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import me.capcom.smsgateway.R
-import me.capcom.smsgateway.data.entities.Message
+import me.capcom.smsgateway.data.entities.MessageWithRecipients
 import me.capcom.smsgateway.databinding.FragmentMessagesListBinding
 import me.capcom.smsgateway.modules.messages.vm.MessagesListViewModel
 import me.capcom.smsgateway.ui.adapters.MessagesAdapter
@@ -18,7 +18,7 @@ import me.capcom.smsgateway.domain.ProcessingState
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 
-class MessagesListFragment : Fragment(), MessagesAdapter.OnItemClickListener<Message> {
+class MessagesListFragment : Fragment(), MessagesAdapter.OnItemClickListener<MessageWithRecipients> {
 
     private val viewModel: MessagesListViewModel by viewModel()
     private val messagesAdapter = MessagesAdapter(this)
@@ -112,9 +112,9 @@ class MessagesListFragment : Fragment(), MessagesAdapter.OnItemClickListener<Mes
         }
     }
 
-    override fun onItemClick(item: Message) {
+    override fun onItemClick(item: MessageWithRecipients) {
         parentFragmentManager.commit {
-            replace(R.id.rootLayout, MessageDetailsFragment.newInstance(item.id))
+            replace(R.id.rootLayout, MessageDetailsFragment.newInstance(item.message.id))
             addToBackStack(null)
         }
     }

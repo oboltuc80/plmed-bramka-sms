@@ -6,7 +6,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.map
 import androidx.lifecycle.switchMap
-import me.capcom.smsgateway.data.entities.Message
+import me.capcom.smsgateway.data.entities.MessageWithRecipients
 import me.capcom.smsgateway.data.entities.MessagesTotals
 import me.capcom.smsgateway.domain.ProcessingState
 import me.capcom.smsgateway.modules.messages.MessagesRepository
@@ -20,8 +20,8 @@ class MessagesListViewModel(
     private val _queryParams = MutableLiveData<Pair<Int, ProcessingState?>>(chunkSize to null)
     val filter: LiveData<ProcessingState?> = _queryParams.map { it.second }
 
-    private val _messages = MediatorLiveData<List<Message>>()
-    val messages: LiveData<List<Message>> = _messages
+    private val _messages = MediatorLiveData<List<MessageWithRecipients>>()
+    val messages: LiveData<List<MessageWithRecipients>> = _messages
 
     init {
         _messages.addSource(_queryParams.switchMap { (limit, state) ->

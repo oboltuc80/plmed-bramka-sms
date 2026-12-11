@@ -1,57 +1,80 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- PL-Med W13: wiersz listy WYCHODZACE - numer odbiorcy i data, poczatek tresci, stan po polsku -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:paddingTop="8dp"
     android:paddingEnd="16dp"
+    android:paddingBottom="8dp"
     android:background="?android:attr/selectableItemBackground"
     android:minHeight="?android:attr/listPreferredItemHeight">
 
     <ImageView
         android:id="@+id/imageViewState"
-        android:layout_width="?android:attr/listPreferredItemHeight"
+        android:layout_width="56dp"
         android:layout_height="0dp"
-        android:layout_margin="4dp"
+        android:importantForAccessibility="no"
         android:scaleType="center"
         android:src="@drawable/ic_sms"
-        app:layout_constraintBottom_toTopOf="@id/textViewState"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
     <TextView
-        android:id="@+id/textViewState"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_margin="4dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="@id/imageViewState"
-        app:layout_constraintStart_toStartOf="@id/imageViewState"
-        app:layout_constraintTop_toBottomOf="@id/imageViewState"
-        tools:text="Sent" />
-
-    <TextView
-        android:id="@+id/textViewId"
+        android:id="@+id/textViewPhone"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_margin="4dp"
-        android:gravity="end"
-        app:layout_constraintBottom_toTopOf="@id/textViewDate"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/imageViewState"
+        android:layout_marginEnd="8dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textAppearance="?attr/textAppearanceSubtitle1"
+        app:layout_constraintBottom_toTopOf="@id/textViewText"
+        app:layout_constraintEnd_toStartOf="@id/textViewDate"
+        app:layout_constraintStart_toEndOf="@id/imageViewState"
         app:layout_constraintTop_toTopOf="parent"
-        tools:text="ID" />
+        app:layout_constraintVertical_chainStyle="packed"
+        tools:text="+48600100200 +1" />
 
     <TextView
         android:id="@+id/textViewDate"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:textAppearance="?attr/textAppearanceCaption"
+        android:textColor="@color/plmed_caption"
+        app:layout_constraintBaseline_toBaselineOf="@id/textViewPhone"
+        app:layout_constraintEnd_toEndOf="parent"
+        tools:text="11.12.2026, 14:05" />
+
+    <TextView
+        android:id="@+id/textViewText"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_margin="4dp"
-        android:gravity="end"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textAppearance="?attr/textAppearanceBody2"
+        app:layout_constraintBottom_toTopOf="@id/textViewState"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="@id/textViewPhone"
+        app:layout_constraintTop_toBottomOf="@id/textViewPhone"
+        tools:text="Przypominamy o wizycie jutro o 10:00. Gabinet PL-Med, prosimy o…" />
+
+    <TextView
+        android:id="@+id/textViewState"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textAppearance="?attr/textAppearanceCaption"
+        android:textColor="@color/plmed_caption"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/imageViewState"
-        app:layout_constraintTop_toBottomOf="@id/textViewId"
-        tools:text="Date" />
+        app:layout_constraintStart_toStartOf="@id/textViewPhone"
+        app:layout_constraintTop_toBottomOf="@id/textViewText"
+        tools:text="Wysłany" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
