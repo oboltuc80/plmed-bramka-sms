@@ -6,10 +6,14 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.DividerItemDecoration
+import me.capcom.smsgateway.R
 import me.capcom.smsgateway.databinding.FragmentMessageDetailsBinding
+import me.capcom.smsgateway.domain.MessageContent
+import me.capcom.smsgateway.modules.messages.data.Message
 import me.capcom.smsgateway.modules.messages.vm.MessageDetailsViewModel
 import me.capcom.smsgateway.ui.adapters.MessageRecipientsAdapter
 import org.koin.androidx.viewmodel.ext.android.viewModel
+import java.text.DateFormat
 
 class MessageDetailsFragment : Fragment() {
     private val viewModel: MessageDetailsViewModel by viewModel()
@@ -38,13 +42,46 @@ class MessageDetailsFragment : Fragment() {
             DividerItemDecoration(requireContext(), DividerItemDecoration.VERTICAL)
         )
 
+        // PL-Med W13: data i stan po polsku w naglowku, ID mniejsza czcionka, sama tresc wiadomosci
         viewModel.message.observe(viewLifecycleOwner) {
-            binding.textMessageId.text = it.message.id
-            binding.textMessage.text = it.message.content.toString()
-            binding.textMessageState.text = it.state.name
+            binding.textMessageDate.text =
+                DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+                    .format(it.message.createdAt)
+            binding.textMessageId.text = getString(R.string.plmed_msg_id, it.message.id)
+            binding.textMessage.text = contentText(it.message)
+            binding.textMessageState.setText(PlmedMessageTexts.stateText(it.state))
+            recipientsAdapter.isEncrypted = it.message.isEncrypted
             recipientsAdapter.submitList(it.recipients)
         }
         viewModel.get(id)
+    }
+
+    /** Tresc do wyswietlenia: tekst SMS-a; zaszyfrowana - etykieta; Data i MMS - etykieta typu i to, co czytelne. */
+    private fun contentText(message: Message): String {
+        val encrypted = getString(R.string.plmed_msg_encrypted)
+        return when (val content = message.content) {
+            is MessageContent.Text ->
+                if (message.isEncrypted) encrypted else content.text
+
+            is MessageContent.Data -> listOf(
+                getString(R.string.plmed_msg_type_data),
+                if (message.isEncrypted) encrypted else content.toString(),
+            ).joinToString("\n")
+
+            is MessageContent.Mms -> {
+                val lines = mutableListOf(getString(R.string.plmed_msg_type_mms))
+                if (message.isEncrypted) {
+                    lines.add(encrypted)
+                } else {
+                    content.subject?.takeIf { it.isNotBlank() }?.let { lines.add(it) }
+                    content.text?.takeIf { it.isNotBlank() }?.let { lines.add(it) }
+                }
+                if (content.attachments.isNotEmpty()) {
+                    lines.add(getString(R.string.plmed_msg_attachments, content.attachments.size))
+                }
+                lines.joinToString("\n")
+            }
+        }
     }
 
     override fun onDestroyView() {
