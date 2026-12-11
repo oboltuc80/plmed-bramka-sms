@@ -147,6 +147,9 @@ jobs:
             Aplikacja na telefon z Androidem (min. Android 5.0), ktora dziala jako bramka SMS
             dla systemu PL-Med w sieci lokalnej kliniki. Wersja bez trybu chmury.
 
+            ### Zmiany w tej wersji
+            - Lista wychodzacych: numer, tresc i stan po polsku; domyslnie 5-8 s miedzy SMS-ami (ochrona przed limitem Androida)
+
             ### Instalacja
             1. Pobierz plik `${{ env.APP_FILE_NAME }}-${{ steps.ver.outputs.name }}.apk` na telefon
                albo zeskanuj kod QR w PL-Med (modul Bramka SMS).
