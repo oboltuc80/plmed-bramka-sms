@@ -1,5 +1,6 @@
 package me.capcom.smsgateway.modules.messages
 
+import me.capcom.smsgateway.BuildConfig
 import me.capcom.smsgateway.modules.settings.Exporter
 import me.capcom.smsgateway.modules.settings.Importer
 import me.capcom.smsgateway.modules.settings.KeyValueStorage
@@ -146,11 +147,33 @@ class MessagesSettings(
             storage.set(SEND_INTERVAL_MAX, storage.get<Int>(SECONDS_BETWEEN_MESSAGES)?.toString())
         }
 
+        if (version < 2 && !BuildConfig.CLOUD_ENABLED) {
+            // PL-Med W13: domyslny odstep miedzy SMS-ami 5-8 s, gdy oba pola "Opoznienia" sa puste (nowa instalacja
+            // albo aktualizacja bez ustawien). Android liczy limit 30 czesci SMS na minute na aplikacje
+            // (SmsUsageMonitor); 5-8 s = srednio ok. 9 SMS/min, do 3 czesci na SMS miesci sie w limicie.
+            // Wartosci jako tekst - tak zapisuje je ekran Ustawien (EditTextPreference). Wpisow uzytkownika
+            // nie ruszamy; migracja jednorazowa (wersja 2), wiec pozniejsze wyczyszczenie pol zostaje.
+            if (isUnset(SEND_INTERVAL_MIN) && isUnset(SEND_INTERVAL_MAX)) {
+                storage.set(SEND_INTERVAL_MIN, DEFAULT_SEND_INTERVAL_MIN.toString())
+                storage.set(SEND_INTERVAL_MAX, DEFAULT_SEND_INTERVAL_MAX.toString())
+            }
+        }
+
         version = VERSION_CODE
     }
 
+    /** Pole puste: brak wpisu albo pusty tekst. Wartosc nieczytelna liczy sie jako wpis uzytkownika. */
+    private fun isUnset(key: String): Boolean = try {
+        storage.get<Int>(key) == null
+    } catch (_: RuntimeException) {
+        false
+    }
+
     companion object {
-        private const val VERSION_CODE = 1
+        private const val VERSION_CODE = 2
+
+        const val DEFAULT_SEND_INTERVAL_MIN = 5
+        const val DEFAULT_SEND_INTERVAL_MAX = 8
         private const val VERSION = "version"
 
         private const val SEND_INTERVAL_MIN = "send_interval_min"
