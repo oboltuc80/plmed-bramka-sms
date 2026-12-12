@@ -685,7 +685,7 @@ class MessagesService(
         return if (skipValidation) {
             phone.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
         } else {
-            PhoneHelper.filterPhoneNumber(phone, countryCode ?: "RU")
+            PhoneHelper.filterPhoneNumber(phone, if (me.capcom.smsgateway.BuildConfig.CLOUD_ENABLED) countryCode ?: "RU" else countryCode?.takeIf { it.isNotBlank() } ?: "PL")
         }
     }
 
