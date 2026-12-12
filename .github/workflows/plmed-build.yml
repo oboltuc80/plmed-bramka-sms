@@ -149,6 +149,7 @@ jobs:
 
             ### Zmiany w tej wersji
             - Lista wychodzacych: numer, tresc i stan po polsku; domyslnie 5-8 s miedzy SMS-ami (ochrona przed limitem Androida)
+            - Wysylka na numery bez kierunkowego kraju (np. 694..., 884...) - poprawione
 
             ### Instalacja
             1. Pobierz plik `${{ env.APP_FILE_NAME }}-${{ steps.ver.outputs.name }}.apk` na telefon
