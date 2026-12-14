@@ -148,8 +148,8 @@ jobs:
             dla systemu PL-Med w sieci lokalnej kliniki. Wersja bez trybu chmury.
 
             ### Zmiany w tej wersji
-            - Lista wychodzacych: numer, tresc i stan po polsku; domyslnie 5-8 s miedzy SMS-ami (ochrona przed limitem Androida)
-            - Wysylka na numery bez kierunkowego kraju (np. 694..., 884...) - poprawione
+            - Ostrzezenie o braku uprawnien SMS i Telefon, z prosba o ich nadanie
+            - Dlugie SMS-y z polskimi literami wychodza takze bez uprawnienia Telefon
 
             ### Instalacja
             1. Pobierz plik `${{ env.APP_FILE_NAME }}-${{ steps.ver.outputs.name }}.apk` na telefon
