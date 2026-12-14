@@ -83,6 +83,7 @@ class PlmedMessageTextsTest {
             R.string.plmed_err_not_delivered,
             R.string.plmed_err_bad_number,
             R.string.plmed_err_no_sim,
+            R.string.plmed_err_no_phone_permission,
         )
         for (res in all) {
             assertFalse("pusty tekst PL: ${name(res)}", pl[name(res)].isNullOrBlank())
@@ -165,6 +166,30 @@ class PlmedMessageTextsTest {
         )
         assertEquals("TTL expired", PlmedMessageTexts.errorText("TTL expired")?.detail)
         assertNull(PlmedMessageTexts.errorCode("TTL expired")?.let { PlmedMessageTexts.ERROR_TEXTS[it] })
+    }
+
+    @Test
+    fun `missing Phone permission - W16`() {
+        val text = "Brak uprawnienia \u201ETelefon\u201D dla aplikacji"
+        for (stored in listOf(
+            // divideMessage przed W16 (MessagesService.sendMessage, wyjatek przed petla odbiorcow)
+            "Can't send message: getGroupIdLevel1",
+            "sendSMS: getGroupIdLevel1",
+            "Can't send message: getLine1NumberForDisplay: Neither user 10123 nor current process has " +
+                    "android.permission.READ_PHONE_STATE, android.permission.READ_SMS, " +
+                    "or android.permission.READ_PHONE_NUMBERS",
+        )) {
+            val error = PlmedMessageTexts.errorText(stored)
+            assertNotNull(stored, error)
+            assertEquals(stored, text, plText(error!!.textRes))
+            assertEquals(stored, stored, error.detail)
+            assertNull(stored, PlmedMessageTexts.errorCode(stored))
+        }
+        assertEquals("The app has no \u201CPhone\u201D permission", en["plmed_err_no_phone_permission"])
+        // kod SmsManager ma pierwszenstwo przed tekstem wyjatku
+        val coded = PlmedMessageTexts.errorText("Send result: RESULT_ERROR_GENERIC_FAILURE (READ_PHONE_STATE)")
+        assertEquals("RESULT_ERROR_GENERIC_FAILURE", coded?.detail)
+        assertEquals(R.string.plmed_err_generic, coded?.textRes)
     }
 
     @Test

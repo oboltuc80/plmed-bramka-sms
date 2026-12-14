@@ -60,6 +60,10 @@ object PlmedMessageTexts {
             return ErrorText(it.second, raw)
         }
 
+        CONTAINS_TEXTS.firstOrNull { raw.contains(it.first) }?.let {
+            return ErrorText(it.second, raw)
+        }
+
         return ErrorText(R.string.plmed_err_unknown, raw)
     }
 
@@ -91,6 +95,15 @@ object PlmedMessageTexts {
         "Can't send message: No SIMs found" to R.string.plmed_err_no_sim,
         "Can't send message: SIM " to R.string.plmed_err_no_sim,
         "sendSMS: SIM " to R.string.plmed_err_no_sim,
+    )
+
+    /**
+     * PL-Med W16: SecurityException bez uprawnienia "Telefon" - tekst wyjatku w dowolnym miejscu zapisu
+     * (np. "Can't send message: getGroupIdLevel1" z divideMessage przed W16, "...READ_PHONE_STATE...").
+     */
+    private val CONTAINS_TEXTS: List<Pair<String, Int>> = listOf(
+        "getGroupIdLevel1" to R.string.plmed_err_no_phone_permission,
+        "READ_PHONE_STATE" to R.string.plmed_err_no_phone_permission,
     )
 
     /** Kod SmsManager -> tekst. Klucze = kody z MessagesService (resultToErrorMessage, mmsErrorToMessage). */

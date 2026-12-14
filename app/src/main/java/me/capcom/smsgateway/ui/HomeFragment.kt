@@ -1,15 +1,19 @@
 package me.capcom.smsgateway.ui
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.text.Html
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -69,8 +73,27 @@ class HomeFragment : Fragment() {
 
     private val orchestratorSvc: OrchestratorService by inject()
 
+    // PL-Med W16-4: prosba o brakujace uprawnienia z ekranu stanu (SMS, Telefon) przy wejsciu na ekran Start
+    // (smak 'local'), raz na wejscie - kolejne wejscie po onStop; po odmowie bez ponawiania (onResume wraca po
+    // zamknieciu okna systemowego)
+    private var permissionsAskedOnEntry = false
+    // okno systemowe prosby otwarte (wynik jeszcze nie przyszedl)
+    private var permissionsRequestPending = false
+    // wynik prosby uruchamia usluge tylko przy prosbie z przycisku Start (requestPermissionsAndStart, jak dotad)
+    private var startAfterPermissions = false
+    // odmowione, o ktore Android juz nie zapyta (shouldShowRequestPermissionRationale = false po odmowie) -
+    // stukniecie w linie problemow otwiera wtedy strone aplikacji w ustawieniach systemu
+    private var permissionsDeniedForGood: Set<String> = emptySet()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // PL-Med W16-4: stan prosby po odtworzeniu fragmentu (np. obrot ekranu przy otwartym oknie prosby)
+        savedInstanceState?.let {
+            permissionsAskedOnEntry = it.getBoolean(STATE_PERMISSIONS_ASKED)
+            permissionsRequestPending = it.getBoolean(STATE_PERMISSIONS_PENDING)
+            startAfterPermissions = it.getBoolean(STATE_START_AFTER_PERMISSIONS)
+        }
 
         setFragmentResultListener(FirstStartDialogFragment.REQUEST_KEY) { _, data ->
             when (FirstStartDialogFragment.getResult(data)) {
@@ -158,6 +181,8 @@ class HomeFragment : Fragment() {
             showPlmedPairLink(connected = false, contactText = null)
             binding.layoutPlmedPairLink.setOnClickListener { openPlmedPairing() }
             parentFragmentManager.addOnBackStackChangedListener(backStackListener)
+            // PL-Med W16-4: stukniecie w linie problemow przy braku uprawnien (uklad ekranu bez zmian)
+            binding.textPlmedStatus.setOnClickListener { onPlmedStatusClick() }
         }
 
         // PL-Med: odswiezanie stanu bramki pod karta co 5 s, dopoki widok zyje
@@ -376,7 +401,64 @@ class HomeFragment : Fragment() {
             binding.imageLogo.isVisible = localServerSettings.enabled
         } else {
             syncAutostartSwitch()
+            askMissingPermissionsOnEntry()
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // PL-Med W16-4: wyjscie z ekranu (inna zakladka, inna aplikacja, wygaszenie) - kolejne wejscie znow prosi;
+        // przy otwartym oknie prosby bez zmiany (inaczej odmowa i powrot dalyby druga prosbe)
+        if (!permissionsRequestPending) permissionsAskedOnEntry = false
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_PERMISSIONS_ASKED, permissionsAskedOnEntry)
+        outState.putBoolean(STATE_PERMISSIONS_PENDING, permissionsRequestPending)
+        outState.putBoolean(STATE_START_AFTER_PERMISSIONS, startAfterPermissions)
+    }
+
+    // PL-Med W16-4: systemowa prosba o brakujace uprawnienia ekranu stanu - raz na wejscie na ekran Start
+    private fun askMissingPermissionsOnEntry() {
+        if (permissionsAskedOnEntry || permissionsRequestPending) return
+        val missing = PlmedStatusService.missingStatusPermissions(requireContext())
+        if (missing.isEmpty()) return
+        permissionsAskedOnEntry = true
+        launchPermissionsRequest(missing, startAfter = false)
+    }
+
+    // PL-Med W16-4: stukniecie w linie problemow - gdy brakuje uprawnien: prosba systemowa, a gdy Android juz
+    // nie pokazuje okna (trwala odmowa) - strona aplikacji w ustawieniach systemu; inne problemy - bez akcji
+    private fun onPlmedStatusClick() {
+        if (permissionsRequestPending) return
+        val missing = PlmedStatusService.missingStatusPermissions(requireContext())
+        if (missing.isEmpty()) return
+        if (missing.any { it in permissionsDeniedForGood }) {
+            openAppSettings()
+        } else {
+            launchPermissionsRequest(missing, startAfter = false)
+        }
+    }
+
+    private fun openAppSettings() {
+        val ctx = requireContext()
+        try {
+            startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", ctx.packageName, null)
+                )
+            )
+        } catch (e: ActivityNotFoundException) {
+            Log.w(javaClass.name, "No application details settings screen", e)
+        }
+    }
+
+    private fun launchPermissionsRequest(permissions: List<String>, startAfter: Boolean) {
+        startAfterPermissions = startAfter
+        permissionsRequestPending = true
+        permissionsRequest.launch(permissions.toTypedArray())
     }
 
     // PL-Med: ten sam ekran co Ustawienia -> "Polacz z PL-Med..." (PlmedPairingFragment), otwierany tak jak
@@ -460,7 +542,7 @@ class HomeFragment : Fragment() {
             return
         }
 
-        permissionsRequest.launch(permissionsRequired.toTypedArray())
+        launchPermissionsRequest(permissionsRequired, startAfter = true)
     }
 
     private fun restartRequiredNotification() {
@@ -478,6 +560,16 @@ class HomeFragment : Fragment() {
     private val permissionsRequest = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { result ->
+        // PL-Med W16-4: wynik prosby z wejscia na ekran i ze stukniecia - tylko stan; usluga startuje wylacznie
+        // po prosbie z przycisku Start (jak dotad)
+        permissionsRequestPending = false
+        permissionsDeniedForGood = result
+            .filter { (permission, granted) -> !granted && !shouldShowRequestPermissionRationale(permission) }
+            .keys
+        if (!BuildConfig.CLOUD_ENABLED) refreshPlmedStatusNow()
+        if (!startAfterPermissions) return@registerForActivityResult
+        startAfterPermissions = false
+
         if (result.values.all { it }) {
             // Permission is granted. Continue the action or workflow in your
             // app.
@@ -604,6 +696,10 @@ class HomeFragment : Fragment() {
     }
 
     companion object {
+        private const val STATE_PERMISSIONS_ASKED = "plmed_permissions_asked"
+        private const val STATE_PERMISSIONS_PENDING = "plmed_permissions_pending"
+        private const val STATE_START_AFTER_PERMISSIONS = "plmed_start_after_permissions"
+
         @JvmStatic
         fun newInstance() =
             HomeFragment()

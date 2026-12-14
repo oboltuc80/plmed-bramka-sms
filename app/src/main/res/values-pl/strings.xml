@@ -219,6 +219,9 @@
     <string name="plmed_status_no_sim">Brak karty SIM</string>
     <string name="plmed_status_no_network">Brak zasięgu sieci komórkowej</string>
     <string name="plmed_status_no_sms_permission">Brak uprawnienia do wysyłania SMS</string>
+    <string name="plmed_status_no_perm_sms_phone">Brak uprawnień: SMS i Telefon</string>
+    <string name="plmed_status_no_perm_sms">Brak uprawnienia: SMS</string>
+    <string name="plmed_status_no_perm_phone">Brak uprawnienia: Telefon</string>
     <string name="plmed_status_battery_optimization">Włączona optymalizacja baterii — system może zatrzymać bramkę</string>
     <string name="plmed_status_battery_low">Bateria %1$d%% bez ładowania</string>
     <string name="plmed_status_failed_sends">Nieudane wysyłki w ostatnich 24 h: %1$d (ostatnia %2$s)</string>
@@ -318,4 +321,5 @@
     <string name="plmed_err_ttl_expired">Minął czas ważności wiadomości</string>
     <string name="plmed_err_not_delivered">Sieć nie doręczyła SMS-a odbiorcy</string>
     <string name="plmed_err_bad_number">Nieprawidłowy numer telefonu</string>
+    <string name="plmed_err_no_phone_permission">Brak uprawnienia „Telefon” dla aplikacji</string>
 </resources>

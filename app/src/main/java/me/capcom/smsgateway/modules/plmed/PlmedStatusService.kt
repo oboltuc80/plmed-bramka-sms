@@ -208,8 +208,18 @@ class PlmedStatusService(
         else if (!mobileNetwork && !airplane) {
             problem("NO_NETWORK", context.getString(R.string.plmed_status_no_network))
         }
-        if (!smsPermission) {
-            problem("NO_SMS_PERMISSION", context.getString(R.string.plmed_status_no_sms_permission))
+        if (BuildConfig.CLOUD_ENABLED) {
+            if (!smsPermission) {
+                problem(NO_SMS_PERMISSION, context.getString(R.string.plmed_status_no_sms_permission))
+            }
+        } else {
+            // PL-Med W16: grupy SMS i Telefon, jeden problem (W9..W15: tylko SEND_SMS); pole smsPermission w JSON
+            // bez zmian (SEND_SMS) - kontrakt /plmed/status; PL-Med czyta z problems tylko tekst
+            val missing = missingStatusPermissions(context)
+            permissionProblem(
+                smsMissing = missing.any { it in SMS_PERMISSIONS },
+                phoneMissing = missing.any { it !in SMS_PERMISSIONS },
+            )?.let { (code, text) -> problem(code, context.getString(text)) }
         }
         // PL-Med W7: w smaku 'local' bez wskazowki o optymalizacji baterii (decyzja 2026-11-10: monit
         // powodowal telefony klientow do serwisu); pole batteryOptimizationIgnored w JSON zostaje (kontrakt)
@@ -284,6 +294,42 @@ class PlmedStatusService(
         private const val LOW_BATTERY = 15
         private const val PLMED_ROUTES = "/plmed/"
         private const val NOT_PAIRED = "NOT_PAIRED"
+        internal const val NO_SMS_PERMISSION = "NO_SMS_PERMISSION"
+        internal const val NO_PHONE_PERMISSION = "NO_PHONE_PERMISSION"
+
+        /** PL-Med W16: grupa SMS - wysylka i odbior (W10 / W10b czyta skrzynke). */
+        val SMS_PERMISSIONS: List<String> = listOf(
+            Manifest.permission.SEND_SMS,
+            Manifest.permission.RECEIVE_SMS,
+            Manifest.permission.READ_SMS,
+        )
+
+        /** PL-Med W16: grupa Telefon - jak w HomeFragment.requestPermissionsAndStart (READ_PHONE_NUMBERS od API 33). */
+        fun phonePermissions(sdkInt: Int): List<String> = listOfNotNull(
+            Manifest.permission.READ_PHONE_STATE,
+            Manifest.permission.READ_PHONE_NUMBERS.takeIf { sdkInt >= Build.VERSION_CODES.TIRAMISU },
+        )
+
+        /** PL-Med W16: uprawnienia sprawdzane na ekranie stanu i proszone przy wejsciu na ekran Start. */
+        fun statusPermissions(sdkInt: Int): List<String> = SMS_PERMISSIONS + phonePermissions(sdkInt)
+
+        /** PL-Med W16: brakujace uprawnienia z [statusPermissions] na tym telefonie. */
+        fun missingStatusPermissions(context: Context): List<String> =
+            statusPermissions(Build.VERSION.SDK_INT).filter {
+                ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
+            }
+
+        /**
+         * PL-Med W16: jeden problem dla brakujacych uprawnien - kod i tekst, null = komplet. Brak SMS (takze razem
+         * z Telefon) - kod NO_SMS_PERMISSION jak dotad; sam Telefon - NO_PHONE_PERMISSION.
+         * Test: PlmedPermissionProblemTest.
+         */
+        internal fun permissionProblem(smsMissing: Boolean, phoneMissing: Boolean): Pair<String, Int>? = when {
+            smsMissing && phoneMissing -> NO_SMS_PERMISSION to R.string.plmed_status_no_perm_sms_phone
+            smsMissing -> NO_SMS_PERMISSION to R.string.plmed_status_no_perm_sms
+            phoneMissing -> NO_PHONE_PERMISSION to R.string.plmed_status_no_perm_phone
+            else -> null
+        }
 
         /**
          * Wskazówka NOT_PAIRED: usługa działa, PL-Med nie łączył się od startu usługi ([contact] — ta sama zmienna

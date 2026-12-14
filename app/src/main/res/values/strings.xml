@@ -232,6 +232,9 @@
     <string name="plmed_status_no_sim">No SIM card</string>
     <string name="plmed_status_no_network">No mobile network</string>
     <string name="plmed_status_no_sms_permission">SMS permission not granted</string>
+    <string name="plmed_status_no_perm_sms_phone">Missing permissions: SMS and Phone</string>
+    <string name="plmed_status_no_perm_sms">Missing permission: SMS</string>
+    <string name="plmed_status_no_perm_phone">Missing permission: Phone</string>
     <string name="plmed_status_battery_optimization">Battery optimization is on — the system may stop the gateway</string>
     <string name="plmed_status_battery_low">Battery %1$d%% and not charging</string>
     <string name="plmed_status_failed_sends">%1$d failed sends in the last 24 h (last %2$s)</string>
@@ -333,4 +336,5 @@
     <string name="plmed_err_ttl_expired">The message expired</string>
     <string name="plmed_err_not_delivered">The network did not deliver the message</string>
     <string name="plmed_err_bad_number">Invalid phone number</string>
+    <string name="plmed_err_no_phone_permission">The app has no “Phone” permission</string>
 </resources>

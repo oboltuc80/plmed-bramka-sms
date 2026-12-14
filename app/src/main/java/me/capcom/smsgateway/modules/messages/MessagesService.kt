@@ -25,6 +25,7 @@ import me.capcom.smsgateway.domain.EntitySource
 import me.capcom.smsgateway.domain.MessageContent
 import me.capcom.smsgateway.domain.ProcessingState
 import me.capcom.smsgateway.helpers.PhoneHelper
+import me.capcom.smsgateway.helpers.PlmedSmsSplitter
 import me.capcom.smsgateway.helpers.SubscriptionsHelper
 import me.capcom.smsgateway.modules.encryption.EncryptionService
 import me.capcom.smsgateway.modules.health.domain.CheckResult
@@ -512,7 +513,27 @@ class MessagesService(
                         false -> content.text
                     }
 
-                    val parts = smsManager.divideMessage(text)
+                    // PL-Med W16: divideMessage rzuca SecurityException("getGroupIdLevel1") dla UCS-2 > 1 czesci
+                    // na telefonie z lista no_ems_support_sim_operators (Samsung), gdy aplikacja nie ma uprawnienia
+                    // "Telefon" -> podzial zastepczy (PlmedSmsSplitter); inne wyjatki i smak 'cloud' bez zmian
+                    val parts = try {
+                        smsManager.divideMessage(text)
+                    } catch (e: SecurityException) {
+                        if (me.capcom.smsgateway.BuildConfig.CLOUD_ENABLED) throw e
+                        ArrayList(PlmedSmsSplitter.split(text)).also {
+                            logsService.insert(
+                                LogEntry.Priority.WARN,
+                                MODULE_NAME,
+                                "Fallback split: divideMessage threw SecurityException (${e.message}), " +
+                                        "message $id sent in ${it.size} part(s)",
+                                mapOf(
+                                    "messageId" to id,
+                                    "parts" to it.size,
+                                    "length" to text.length,
+                                )
+                            )
+                        }
+                    }
                     dao.updatePartsCount(id, parts.size)
 
                     if (parts.size > 1) {
